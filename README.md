@@ -29,11 +29,11 @@
 
 ## 词库来源
 
-词库收录 39 个角色称呼和 23 项用语。用户指定使用「薮猫」和「未来」。其余参考加帕里图书馆的日中名称、战斗系统和实机画面。逐条出处随 `app/src/main/res/raw/japari_glossary.tsv` 一起打包。维基条目按 CC BY 4.0 标注来源。 [角色目录](https://japari-cn.com/doku.php?id=游戏&idx=游戏:兽娘动物园3:friends列表) · [战斗系统](https://japari-cn.com/doku.php?id=游戏:兽娘动物园3:战斗系统) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+词库收录 39 个角色称呼和 23 项用语。参考加帕里图书馆的日中名称、战斗系统和实机画面。逐条出处随 `app/src/main/res/raw/japari_glossary.tsv` 一起打包。维基条目按 CC BY 4.0 标注来源。 [角色目录](https://japari-cn.com/doku.php?id=游戏&idx=游戏:兽娘动物园3:friends列表) · [战斗系统](https://japari-cn.com/doku.php?id=游戏:兽娘动物园3:战斗系统) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 ## 源码构建
 
-使用 JDK 17、Android SDK 35 与 Gradle 8.11.1。Windows 下运行 `gradlew.bat :app:assembleDebug`，其他系统运行 `./gradlew :app:assembleDebug`。APK 输出到 `app/build/outputs/apk/debug/`。一加 Ace 6 至尊版使用 ARM64 版本，x86-64 版本可供模拟器使用。
+使用 JDK 17、Android SDK 35 与 Gradle 8.11.1。Windows 下运行 `gradlew.bat :app:assembleDebug`，其他系统运行 `./gradlew :app:assembleDebug`。APK 输出到 `app/build/outputs/apk/debug/`。使用 ARM64 版本，x86-64 版本可供模拟器使用。
 
 首次构建会从上游下载并校验固定版本的 Android llama.cpp 发行包。也可以从 Releases 下载相同的 `llama-b13361-bin-android-arm64.tar.gz`，构建时传入 `"-PllamaAndroidArchive=<压缩包路径>"`。
 
