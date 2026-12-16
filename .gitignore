@@ -1,0 +1,11 @@
+/.gradle/
+/.idea/
+/local.properties
+**/build/
+*.apk
+*.gguf
+*.jks
+*.keystore
+.env
+/app/src/main/jniLibs/
+/kemofure-server.pid

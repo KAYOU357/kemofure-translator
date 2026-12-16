@@ -1,0 +1,97 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+def archiveName = 'llama-b13361-bin-android-arm64.tar.gz'
+def archiveUrl = "https://github.com/ggml-org/llama.cpp/releases/download/b13361/${archiveName}"
+def archiveSha256 = '90adcb6566a50d434e2fdd14ec7e3c26c3f69221cf4b376707e9ad5dc02f0b05'
+def suppliedArchive = providers.gradleProperty('llamaAndroidArchive')
+def nativeOutput = layout.buildDirectory.dir('generated/llama/jniLibs')
+def requiredLibraries = [
+    'llama-server',
+    'libllama-server-impl.so',
+    'libllama-common.so',
+    'libmtmd.so',
+    'libllama.so',
+    'libggml.so',
+    'libggml-base.so',
+    'libggml-cpu-android_armv8.0_1.so',
+    'libggml-cpu-android_armv8.2_1.so',
+    'libggml-cpu-android_armv8.2_2.so',
+    'libggml-cpu-android_armv8.6_1.so',
+    'libggml-cpu-android_armv9.0_1.so',
+    'libggml-cpu-android_armv9.2_1.so',
+    'libggml-cpu-android_armv9.2_2.so'
+]
+
+def prepareLlama = tasks.register('prepareAndroidLlama') {
+    inputs.property('archiveSha256', archiveSha256)
+    inputs.files(suppliedArchive.map { rootProject.file(it) }).optional()
+    outputs.dir(nativeOutput)
+
+    doLast {
+        File archive = suppliedArchive.isPresent()
+            ? rootProject.file(suppliedArchive.get())
+            : rootProject.layout.buildDirectory.file("llama-downloads/${archiveName}").get().asFile
+
+        File stagedDownload = null
+        if (!archive.isFile() && !suppliedArchive.isPresent()) {
+            if (gradle.startParameter.offline) {
+                throw new GradleException('Provide the pinned Android archive with -PllamaAndroidArchive=<path>.')
+            }
+            archive.parentFile.mkdirs()
+            stagedDownload = File.createTempFile('llama-android-', '.download', archive.parentFile)
+        }
+
+        try {
+            if (stagedDownload != null) {
+                def connection = new URI(archiveUrl).toURL().openConnection()
+                connection.connectTimeout = 20000
+                connection.readTimeout = 120000
+                connection.inputStream.withCloseable { source ->
+                    stagedDownload.withOutputStream { target -> source.transferTo(target) }
+                }
+            }
+
+            File verified = stagedDownload ?: archive
+            if (!verified.isFile()) {
+                throw new GradleException("Android llama.cpp archive is missing: ${verified}")
+            }
+            def digest = MessageDigest.getInstance('SHA-256')
+            verified.withInputStream { source ->
+                byte[] buffer = new byte[65536]
+                int count
+                while ((count = source.read(buffer)) != -1) {
+                    digest.update(buffer, 0, count)
+                }
+            }
+            if (digest.digest().encodeHex().toString() != archiveSha256) {
+                throw new GradleException("Android llama.cpp SHA-256 mismatch: ${verified}")
+            }
+            if (stagedDownload != null) {
+                Files.move(stagedDownload.toPath(), archive.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+
+            File destination = nativeOutput.get().dir('arm64-v8a').asFile
+            destination.mkdirs()
+            def contents = tarTree(resources.gzip(archive))
+            requiredLibraries.each { name ->
+                File source = contents.matching { include "llama-b13361/${name}" }.singleFile
+                String outputName = name == 'llama-server' ? 'libkemofure_llama_server.so' : name
+                Files.copy(source.toPath(), new File(destination, outputName).toPath(),
+                    StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            if (stagedDownload != null) {
+                Files.deleteIfExists(stagedDownload.toPath())
+            }
+        }
+    }
+}
+
+android.sourceSets.main.jniLibs.srcDir(nativeOutput)
+tasks.configureEach {
+    if (name.matches('merge.*JniLibFolders')) {
+        dependsOn(prepareLlama)
+    }
+}
